@@ -5,7 +5,7 @@
 **Note:** This is not a specification of the format. Rather, it is the collected knowledge that we found out reverse-engineering the format.
 
 An RDA file is a container format for multiple files.
-It consists of a fixed size header and variable-sized chained blocks.<br />
+It consists of a fixed size header and variable-sized chained blocks.
 Each block contains a number of files. File information contains the full path, the size, and a timestamp.<br/>
 RDA supports encryption with a fixed key, and zlib compression. These options can be enabled per block.
 
@@ -17,8 +17,7 @@ There are two versions of the format that differ in the size of some of the data
 
 * Version 2.0 is used by Anno 1404 and 2070.
 * Version 2.2 is used by Anno 2205.<br />
-  Some of the fields in this version are larger than in the pervious version. Also the format of the header is slightly different.<br />
-  Version 2.2 also seems to use a different encryption algorithm. Perhaps it does not support compression anymore, at least there are no known Anno 2205 RDA files with compressed blocks.
+  Some of the fields in this version are larger than in the pervious version. Also the format of the header is slightly different. Version 2.2 also uses a different seed for the encryption algorithm.
 
 The file version can be identified by the magic string at the beginning of the file.
 
@@ -39,7 +38,7 @@ The header consists of
 
 * a fixed string that identifies the file format and the RDA version,
 * a fixed number of unknown bytes,
-* the offset of the first block info
+* the offset of the first block info.
 
 | Offset<br/>V2.0 / V2.2 | Size<br/>V2.0 / V2.2 | Field                      |
 | ---------------------- | -------------------- | -------------------------- |
@@ -79,7 +78,7 @@ If the header specifies that the data is encrypted and/or compressed, all file h
 
 #### Block Header
 
-the block header contains information about the compression and encryption status of the block, number of files, the size of all file headers with and without compression, and the offset to the next block header:
+The block header contains information about the compression and encryption status of the block, number of files, the size of all file headers with and without compression, and the offset to the next block header:
 
 | Offset<br/>V2.0 / V2.2 | Size<br/>V2.0 / V2.2 | Field                         |
 | ---------------------- | -------------------- | ----------------------------- |
@@ -93,11 +92,10 @@ the block header contains information about the compression and encryption statu
 
 The flags field is a bitmask. The following bits are known:
 
-* `0001`: the block is compressed (V2.2 only?)
+* `0001`: the block is compressed
 * `0010`: the block is encrypted
 * `0100`: **TODO** the block is "memory-resident"
-
-For some blocks the `1000` flag is the only one set. These blocks all seem to be empty. (But there are also other empty blocks where no flags or some other flags are set...)
+* `1000`: the block is deleted. Such a block should not contain any files.
 
 ##### File Header Offsets
 
@@ -105,7 +103,7 @@ The first file header is located `compressed file header size` bytes before the 
 
 #### File Header
 
-The file header contains the file's full path, the absolute offset of its data in the RDA file, the file's compressed and uncompressed size, a file modification timestamp, and a bytes with unknown purpose:
+The file header contains the file's full path, the absolute offset of its data in the RDA file, the file's compressed and uncompressed size, a file modification timestamp, and a few bytes with unknown purpose:
 
 | Offset<br/>V2.0 / V2.2 | Size<br/>V2.0 / V2.2 | Field                  |
 | ---------------------- | -------------------- | ---------------------- |
@@ -116,7 +114,7 @@ The file header contains the file's full path, the absolute offset of its data i
 | 532 / 544              | 4 / 8                | timestamp              |
 | 536 / 552              | 4 / 8                | unknown (always 0?)    |
 
-The file path is a null-terminated string. All unused bytes shall be 0.
+The file path is a null-terminated string with 2 bytes per character. All unused bytes after the end of the string should be 0.
 
 #### File Data
 
