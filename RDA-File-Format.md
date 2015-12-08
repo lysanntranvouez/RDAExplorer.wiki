@@ -62,19 +62,23 @@ Uncompressed file data can be of arbitrary size. A single uncompressed file head
 Blocks are stored as a linked list, more precisely, block headers are a linked list:<br/>
 The offset to the first block header is stored at the end of the file header. Each subsequent block header contains the offset to the next block header form the start of the file, and so on. The last block header points to the offset just after the end of the file (offset = file size).
 
-| Field                         | Size<br/>V2.0 / V2.2 |
-| ----------------------------- | -------------------- |
-| [file 1 data](#file-data)     | (variable)           |
-| file 2 data                   | (variable)           |
-| ...                           | (variable)           |
-| file n data                   | (variable)           |
-| [file 1 header](#file-header) | 540 / 560            |
-| file 2 header                 | 540 / 560            |
-| ...                           | 540 / 560            |
-| file n header                 | 540 / 560            |
-| [block header](#block-header) | 20 / 32              |
+| Field                                                  | Size<br/>V2.0 / V2.2 |
+| ------------------------------------------------------ | -------------------- |
+| [file 1 data](#file-data)                              | (variable)           |
+| file 2 data                                            | (variable)           |
+| ...                                                    | (variable)           |
+| file n data                                            | (variable)           |
+| [file 1 header](#file-header)                          | 540 / 560            |
+| file 2 header                                          | 540 / 560            |
+| ...                                                    | 540 / 560            |
+| file n header                                          | 540 / 560            |
+| optional [memory resident info](#memory-resident-info) | 8 / 16               |
+| [block header](#block-header)                          | 20 / 32              |
 
 If the header specifies that the data is encrypted and/or compressed, all file headers are encrypted and/or compressed as a contiguous data range.
+
+If the header specifies that the data is memory-resident, there is one actual field right before the header.
+In this case, all file data is also encrypted and/or compressed as a contiguous data range if the respective flags are set.
 
 #### Block Header
 
@@ -94,16 +98,27 @@ The flags field is a bitmask. The following bits are known:
 
 * `0001`: the block is compressed
 * `0010`: the block is encrypted
-* `0100`: **TODO** the block is "memory-resident"
+* `0100`: the block is memory-resident
 * `1000`: the block is deleted. Such a block should not contain any files.
 
 ##### File Header Offsets
 
-The first file header is located `compressed file header size` bytes before the start of the block, i.e. the absolute offset in the RDA file is `block offset - compressed file header size`.
+The first file header is located `compressed file header size` bytes before the start of the block.
+If the block is memory-resident, the start of the file headers is shifted by the length of the [memory resident info](#memory-resident-info).
+I.e. the absolute offset in the RDA file is `block offset - compressed file header size - memory resident info size`.
+
+#### Memory-Resident Info
+
+If the block header specifies that the data is memory-resident, there is one actual field right before the header. It consists of the compressed and uncompressed size of the contiguous memory-resident file data section.
+
+| Offset<br/>V2.0 / V2.2 | Size<br/>V2.0 / V2.2 | Field             |
+| ---------------------- | -------------------- | ----------------- |
+| 0                      | 4 / 8                | compressed size   |
+| 4 / 8                  | 4 / 8                | uncompressed size |
 
 #### File Header
 
-The file header contains the file's full path, the absolute offset of its data in the RDA file, the file's compressed and uncompressed size, a file modification timestamp, and a few bytes with unknown purpose:
+The file header contains the file's full path, the offset of its data section, the file's compressed and uncompressed size, a file modification timestamp, and a few bytes with unknown purpose:
 
 | Offset<br/>V2.0 / V2.2 | Size<br/>V2.0 / V2.2 | Field                  |
 | ---------------------- | -------------------- | ---------------------- |
@@ -118,9 +133,12 @@ The file path is a null-terminated string with 2 bytes per character. All unused
 
 #### File Data
 
-The file data is located before all file headers. The absolute offset of the data of an individual file is stored in its file header.
+The file data is located before all file headers.
 
-If the flags are enabled for the file's block, the data is encrypted and/or compressed for each file individually.
+If the file's block is not memory-resident, the absolute offset of the data of an individual file is stored in its file header. If the flags are enabled for the file's block, the data is encrypted and/or compressed for each file individually.
+
+If the file's block is memory resident, the data of all files is compressed and/or encrypted as a contiguous data range. The range begins right before the file headers, and its size is specified by the block's memory-resident info field.<br/>
+The data offset of each file is relative to the start of the block's decrypted and decompressed data section.
 
 # TODO
 
@@ -128,4 +146,3 @@ Not yet documented:
 
 * Compression
 * Encryption
-* Memory-resident files
