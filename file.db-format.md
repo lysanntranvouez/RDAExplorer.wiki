@@ -57,17 +57,16 @@ The special tag ID `0` specifies the end of a node.
 
 There are two lists in the tags section: first structures, then attributes.
 
-| Offset | Field                               | Size     | Notes              |
-| ------ | ----------------------------------- | -------- | ------------------ |
-| X      | number of structure tags (N)        | variable | compressed integer |
-| ?      | [structure tag 1](#tag-declaration) | variable |                    |
-|        | ...                                 |          |                    |
-| ?      | structure tag N                     | variable |                    |
-| ?      | number of attribute tags (M)        | variable | compressed integer |
-| ?      | attribute tag 1                     | variable |                    |
-|        | ...                                 |          |                    |
-| ?      | attribute tag M                     | variable |                    |
-| -4     | offset of tags section (X)          | 4        |                    |
+| Field                               | Notes              |
+| ----------------------------------- | ------------------ |
+| number of structure tags (N)        | compressed integer |
+| [structure tag 1](#tag-declaration) |                    |
+| ...                                 |                    |
+| structure tag N                     |                    |
+| number of attribute tags (M)        | compressed integer |
+| attribute tag 1                     |                    |
+| ...                                 |                    |
+| attribute tag M                     |                    |
 
 #### Tag Declaration
 
